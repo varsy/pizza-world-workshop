@@ -11,16 +11,13 @@ Pizza World is a fullstack app: Spring Boot 4 (Java 21, H2) backend + React 19 (
 - **Build:** Gradle (backend), npm (frontend)
 - **Deploy:** Vercel (frontend only)
 
-## Jira
+## Workshop mode
 
-Tasks for this repository live in Jira project **PZG**: https://jetbrains-team-bitdsbm5.atlassian.net/jira/software/projects/PZG/boards
+This copy of the repository is used in a hands-on workshop. Work **locally only**:
 
-- Work only on issues from project `PZG`. When given an issue key (e.g. `PZG-1`), read the issue first: summary, description, acceptance criteria.
-- Move the issue to **In Progress** when you start.
-- Include the issue key in the branch name and every commit message (this links them to the issue in Jira):
-  - Branch: `feature/PZG-1-short-name` (use `fix/PZG-6-short-name` for bugs)
-  - Commit: `PZG-1: Add pizza ratings endpoint`
-- When done: add a comment to the issue with a short summary, the branch name and the Vercel preview URL, then move it to **In Review**.
+- Tasks come from the person you're working with, or from `TASKS.md` if it exists. There is no Jira for this repository: don't look for issues or try to update them.
+- Don't push, don't open pull requests, and don't deploy. There is no Vercel access in the workshop.
+- Commit locally when the person asks you to. Branch and commit naming are free-form.
 
 ## Runtime logs & incidents
 
@@ -31,19 +28,17 @@ The frontend calls a Vercel Function, `frontend/api/checkout.ts` (`POST /api/che
 ```
 
 - `level`: `info` (200), `warn` (400, bad input), `error` (500, a bug). A function timeout shows up as a 504 with no JSON line.
-- Read logs: `cd frontend && vercel logs <deployment-url>`
-- Chaos API (fault injection for demos, no redeploy): `GET https://pizza-world-github.vercel.app/api/chaos` shows the current fault; `POST`/`DELETE` need `Authorization: Bearer $CHAOS_TOKEN`. Scenarios: `error` | `slow` | `bad-promo`. Do not change it unless the task asks you to.
-- Skills (open Agent Skills format, any agent): `.agents/skills/chaos-trigger/SKILL.md` (provoke an incident) and `.agents/skills/incident-fix/SKILL.md` (handle an incident end to end) — follow them step by step. `.claude/skills` is a symlink to the same folder.
-- Synthetic monitor: `BASE_URL=<deployment-url> npm run synthetic --prefix frontend` — exits non-zero if checkout is broken. It also runs every 15 minutes against production.
+- In the workshop there are no runtime logs to read and no access to the Chaos API; the presenter runs the incident demo separately. Don't call `/api/chaos` or the Vercel CLI.
+- To check checkout locally, run the frontend tests (`cd frontend && npm test`).
 
-When fixing an incident: reproduce it from the log line (`error`, `stack`, `requestId`), add a regression test in `frontend/tests/`, deploy a preview, and run the synthetic monitor against the **preview URL**. Include the result in the Jira comment.
+When fixing a checkout bug: reproduce it in a test in `frontend/tests/`, fix it, and run the tests.
 
 ## How to Work on Tasks
 
-### 1. Create a feature branch
+### 1. Create a branch (optional)
 
 ```
-git checkout -b feature/PZG-<number>-<short-name>
+git checkout -b <short-name>
 ```
 
 ### 2. Backend changes (Spring Boot)
@@ -62,13 +57,13 @@ git checkout -b feature/PZG-<number>-<short-name>
 - API calls in `frontend/src/api.ts`
 - Types in `frontend/src/types.ts`
 - Styles in `frontend/src/App.css`
-- **Important:** When adding new API calls, always provide mock data fallback using `tryFetch()` so the feature works on Vercel without a live backend
+- **Important:** When adding new API calls, always provide mock data fallback using `tryFetch()` so the feature works without a live backend
 - Server code (Vercel Functions) in `frontend/api/`, its tests in `frontend/tests/`
 - Run `cd frontend && npm run lint && npm run build && npm test` to verify
 
-### 4. CI
+### 4. Checks
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR: backend `./gradlew test`, frontend `npm ci`, `npm run lint`, `npm run build`, `npm test`. A PR is ready for review only when CI is green — if it fails, read the job log and fix it before asking for review.
+Run the same checks CI would before you say you're done: backend `./gradlew test`; frontend `npm run lint`, `npm run build`, `npm test`. If one fails, fix it before reporting.
 
 ### 5. Code Style
 
@@ -77,36 +72,16 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and PR: backend `
 - Keep changes focused — one feature per branch
 - Write tests for new endpoints
 
-### 6. Push and Deploy
+### 6. Summary
 
-Push the feature branch:
-
-```
-git push -u origin feature/PZG-<number>-<short-name>
-```
-
-Deploy a preview using the Vercel CLI and grab the URL. The `frontend/` directory is already linked to the Vercel project via the committed `frontend/.vercel/project.json` — do not run `vercel link` and do not change the project:
-```bash
-cd frontend
-vercel --yes 2>&1 | grep -oE 'https://[^ ]+\.vercel\.app' | tail -1
-```
-
-This prints the preview URL (e.g. `https://pizza-world-github-<hash>-junie.vercel.app`). The hash is generated by Vercel — always use the real URL from the CLI output.
-
-### 7. Summary
-
-**Always** end your task summary with a clickable Vercel preview link. Use this exact format:
+End your task summary with:
 
 ```
 ## Done
 
-PZG-1 — Added pizza ratings feature:
-- Backend: `rating` field on Pizza entity, `GET /api/pizzas/top` endpoint, tests
-- Frontend: star rating display in gallery items with mock fallback
+<What was changed — bullet points for backend and frontend>
 
-**Jira:** https://jetbrains-team-bitdsbm5.atlassian.net/browse/PZG-1
-**Branch:** `feature/PZG-1-pizza-ratings`
-**Preview:** https://pizza-world-github-abc123-junie.vercel.app
+**Checks:** <which checks you ran and their result>
 ```
 
-The preview URL **must** come from the `vercel` CLI output (see above). Do not guess or construct the URL manually — always use the real URL. It must be a full clickable link, not inside a code block.
+Don't push or deploy (see Workshop mode).
