@@ -1,6 +1,6 @@
 ---
 name: incident-fix
-description: Investigate and resolve an incident on the Pizza World demo deployment in Pizza World from Vercel runtime logs — open a GitHub issue, mitigate, fix with a regression test, verify on a preview with the synthetic monitor and open a PR. Use when Vercel logs show level "error" or 5xx on /api/*, the synthetic monitor fails, or you are asked to handle an incident.
+description: Investigate and resolve an incident on the Pizza World demo deployment from Vercel runtime logs — open a GitHub issue, mitigate, fix with a regression test, verify on a preview with the synthetic monitor and open a PR. Use when Vercel logs show level "error" or 5xx on /api/*, the synthetic monitor fails, or you are asked to handle an incident.
 ---
 
 # Incident fix
