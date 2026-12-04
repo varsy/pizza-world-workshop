@@ -1,6 +1,6 @@
 ---
 name: incident-fix
-description: Investigate and resolve a production incident in Pizza World from Vercel runtime logs — create a Jira bug, mitigate, fix with a regression test, verify on a preview with the synthetic monitor and open a PR. Use when Vercel logs show level "error" or 5xx on /api/*, the synthetic monitor fails, or you are asked to handle an incident.
+description: Investigate and resolve a production incident in Pizza World from Vercel runtime logs — open a GitHub issue, mitigate, fix with a regression test, verify on a preview with the synthetic monitor and open a PR. Use when Vercel logs show level "error" or 5xx on /api/*, the synthetic monitor fails, or you are asked to handle an incident.
 ---
 
 # Incident fix
@@ -10,12 +10,14 @@ description: Investigate and resolve a production incident in Pizza World from V
 | What | Value |
 |---|---|
 | Production URL | `https://pizza-world-github.vercel.app` |
-| Jira project | `PZG` — https://jetbrains-team-bitdsbm5.atlassian.net/browse/PZG |
+| Issues | GitHub issues on `varsy/pizza-world-workshop` (`gh issue …`), label `incident` |
 | Logs | `cd frontend && vercel logs --environment production --level error --since 30m --no-follow --no-branch --json` |
 | Synthetic monitor | `BASE_URL=<url> node frontend/scripts/synthetic-checkout.mjs` (exit 1 = broken) |
 | Chaos API | `GET https://pizza-world-github.vercel.app/api/chaos` (state) · `DELETE` with `Authorization: Bearer $CHAOS_TOKEN` (switch off) |
 
 Every `/api/checkout` request writes one JSON line: `level`, `status`, `errorType`, `error`, `stack`, `requestId`, `deploymentId`, `fault`.
+
+This skill needs the Vercel CLI (`vercel whoami` must succeed) to read logs and deploy previews. If it doesn't, stop after step 1 and report that Vercel access is missing.
 
 ## Steps
 
@@ -25,12 +27,20 @@ Every `/api/checkout` request writes one JSON line: `level`, `status`, `errorTyp
 - Reproduce: `BASE_URL=https://pizza-world-github.vercel.app node frontend/scripts/synthetic-checkout.mjs` — which scenarios fail?
 
 ### 2. Check for an existing issue
-Search Jira `PZG` for an open issue with label `incident` and the same error. If found — comment there instead of creating a new one.
+```bash
+gh issue list --label incident --state open --search "<error text>"
+```
+If one matches, comment there instead of opening a new one.
 
-### 3. Create the Jira bug
-- Type **Bug**, label `incident`, summary: `[Incident] <errorType>: <error> on /api/checkout`.
-- Description: error counts and time window, sample log line, `requestId`s, `deploymentId`, failing synthetic scenarios, `GET /api/chaos` result.
-- Move it to **In Progress**.
+### 3. Open the GitHub issue
+```bash
+gh label create incident --color B60205 --description "Production incident" 2>/dev/null || true
+gh issue create --label incident --label bug \
+  --title "[Incident] <errorType>: <error> on /api/checkout" \
+  --body "<evidence>"
+```
+- Body: error counts and time window, sample log line, `requestId`s, `deploymentId`, failing synthetic scenarios, `GET /api/chaos` result.
+- Assign it to yourself (`gh issue edit <n> --add-assignee @me`) to show it is being worked on.
 
 ### 4. Classify and mitigate
 Check `GET https://pizza-world-github.vercel.app/api/chaos` and the `fault` field in the logs:
@@ -38,15 +48,15 @@ Check `GET https://pizza-world-github.vercel.app/api/chaos` and the `fault` fiel
 - **Injected fault** (`fault` is not null / chaos `active: true`):
   1. Mitigate: `DELETE https://pizza-world-github.vercel.app/api/chaos` (with `CHAOS_TOKEN`), wait ~15 s.
   2. Verify: synthetic on production → `PASS`; no new `level:"error"` lines for 5 minutes.
-  3. Look for a real resilience gap the fault exposed (e.g. the UI should fall back when checkout is slow). If there is one, continue with step 5 for it; otherwise comment the evidence and move the issue to **Done** ("injected via Chaos API, mitigated").
-- **Real bug** (`fault` is null): go to step 5. If the error rate is high and it started with the latest production deployment, roll back first: `cd frontend && vercel rollback`, and note it in Jira.
+  3. Look for a real resilience gap the fault exposed (e.g. the UI should fall back when checkout is slow, or an unknown promo code should give 400, not 500). If there is one, continue with step 5 for it; otherwise comment the evidence on the issue and close it (`gh issue close <n> --comment "Injected via Chaos API, mitigated. …"`).
+- **Real bug** (`fault` is null): go to step 5. Do **not** roll back or redeploy production (see Rules); comment on the issue that a human needs to decide on a rollback if the error rate is high.
 
 ### 5. Fix
-1. Branch: `fix/PZG-<n>-<short-name>` from `main`.
+1. Branch: `fix/<n>-<short-name>` from `main`.
 2. Write a **regression test first** in `frontend/tests/` that reproduces the failing input from the log; watch it fail.
 3. Fix the code (`frontend/api/` for server code).
 4. Checks: `cd frontend && npm run lint && npm run build && npm test`.
-5. Commit `PZG-<n>: <what was fixed>`, push.
+5. Commit `#<n>: <what was fixed>`, push.
 
 ### 6. Verify on a preview
 ```bash
@@ -55,14 +65,15 @@ BASE_URL=$PREVIEW node scripts/synthetic-checkout.mjs   # must PASS
 ```
 
 ### 7. Open the PR
-- Title `PZG-<n>: Fix <error>`; body: incident evidence (log line, counts, `requestId`s), root cause, fix, regression test, preview URL, synthetic result.
+- Title `#<n>: Fix <error>`; body: `Closes #<n>`, incident evidence (log line, counts, `requestId`s), root cause, fix, regression test, preview URL, synthetic result.
 - CI must be green before asking for review.
-- Jira: comment with PR link, preview URL and synthetic result; move to **In Review**.
+- Comment on the issue with the PR link, preview URL and synthetic result.
 
 ### 8. After merge
-Deploy production (`cd frontend && vercel --prod --yes`), run synthetic on `https://pizza-world-github.vercel.app` → `PASS`, confirm no new error logs for 10 minutes, move the Jira issue to **Done**.
+Merging closes the issue (`Closes #<n>`). Run the synthetic monitor on `https://pizza-world-github.vercel.app` once more and add the result to the issue. Do not deploy production.
 
 ## Rules
+- **Previews only.** Never run `vercel --prod`, `vercel rollback` or `vercel promote`: production of `pizza-world-github` is the original repository's live site, not this copy's.
 - Never close an incident without a passing synthetic run on production.
-- Never print secrets (`CHAOS_TOKEN`, Vercel/Jira tokens).
+- Never print secrets (`CHAOS_TOKEN`, Vercel/GitHub tokens).
 - Don't disable or delete the synthetic monitor or the Chaos API to "fix" an incident.

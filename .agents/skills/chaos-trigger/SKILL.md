@@ -13,7 +13,7 @@ Turns on a fault in `POST /api/checkout` at runtime (no redeploy) and proves it 
 |---|---|
 | Production URL | `https://pizza-world-github.vercel.app` |
 | Chaos token | env `CHAOS_TOKEN` (factory secret — never print it, never commit it) |
-| Jira project | `PZG` (do **not** create an issue — detecting the incident is the factory's job) |
+| Issues | GitHub issues on `varsy/pizza-world-workshop` — do **not** open one; detecting the incident is the factory's job |
 
 ## Scenarios
 
