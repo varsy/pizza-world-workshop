@@ -36,7 +36,7 @@ The frontend calls a Vercel Function, `frontend/api/checkout.ts` (`POST /api/che
 
 - `level`: `info` (200), `warn` (400, bad input), `error` (500, a bug). A function timeout shows up as a 504 with no JSON line.
 - Read logs: `cd frontend && vercel logs <deployment-url>`
-- Chaos API (fault injection for demos, no redeploy): `GET https://pizza-world-github.vercel.app/api/chaos` shows the current fault; `POST`/`DELETE` need `Authorization: Bearer $CHAOS_TOKEN`. Scenarios: `error` | `slow` | `bad-promo`. Do not change it unless the task asks you to.
+- Chaos API (fault injection for demos, no redeploy): `GET https://pizza-world-workshop.vercel.app/api/chaos` shows the current fault on the demo deployment (this copy's stand-in production, a preview behind a fixed alias). Previews use Edge Config key `chaos-preview` and production uses `chaos`, so faults on the demo never reach `pizza-world-github.vercel.app`, the original's live site. Never run `vercel --prod` from this copy; `POST`/`DELETE` need `Authorization: Bearer $CHAOS_TOKEN`. Scenarios: `error` | `slow` | `bad-promo`. Do not change it unless the task asks you to.
 - Skills (open Agent Skills format, any agent): `.agents/skills/chaos-trigger/SKILL.md` (provoke an incident) and `.agents/skills/incident-fix/SKILL.md` (handle an incident end to end) — follow them step by step. `.claude/skills` is a symlink to the same folder.
 - Synthetic monitor: `BASE_URL=<deployment-url> npm run synthetic --prefix frontend` — exits non-zero if checkout is broken. It also runs every 15 minutes against production.
 

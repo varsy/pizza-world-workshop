@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildChaosState, isAuthorized, describe, ChaosRequestError } from '../api/chaos.ts';
+import { buildChaosState, isAuthorized, describe, ChaosRequestError, chaosKey } from '../api/chaos.ts';
+import { chaosKey as checkoutChaosKey } from '../api/checkout.ts';
 
 const now = new Date('2026-01-01T12:00:00Z');
 
@@ -41,4 +42,11 @@ test('describe reports remaining time and treats expired or disabled state as in
   assert.equal(describe(s, now.getTime() + 11 * 60_000).active, false);
   assert.equal(describe({ active: false, disabledAt: now.toISOString() }).active, false);
   assert.equal(describe(null).active, false);
+});
+
+test('production and previews use separate Edge Config keys, the same in both functions', () => {
+  for (const [env, key] of [[{ VERCEL_ENV: 'production' }, 'chaos'], [{ VERCEL_ENV: 'preview' }, 'chaos-preview'], [{}, 'chaos-preview']] as const) {
+    assert.equal(chaosKey(env), key);
+    assert.equal(checkoutChaosKey(env), key);
+  }
 });

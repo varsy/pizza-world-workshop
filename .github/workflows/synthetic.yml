@@ -9,7 +9,7 @@ on:
     inputs:
       base_url:
         description: Deployment URL to check
-        default: https://pizza-world-github.vercel.app
+        default: https://pizza-world-workshop.vercel.app
 
 jobs:
   synthetic:
@@ -21,5 +21,5 @@ jobs:
           node-version: '22'
       - run: node frontend/scripts/synthetic-checkout.mjs
         env:
-          BASE_URL: ${{ inputs.base_url || 'https://pizza-world-github.vercel.app' }}
+          BASE_URL: ${{ inputs.base_url || 'https://pizza-world-workshop.vercel.app' }}
           ROUNDS: 3

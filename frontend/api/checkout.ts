@@ -113,10 +113,15 @@ export function faultFromEnv(env: Record<string, string | undefined> = process.e
   return random() < rate ? fault : null;
 }
 
+/** Edge Config key for this environment. Keep in sync with chaosKey in api/chaos.ts (a test checks it). */
+export function chaosKey(env: Record<string, string | undefined> = process.env): string {
+  return env.VERCEL_ENV === 'production' ? 'chaos' : 'chaos-preview';
+}
+
 async function activeFault(): Promise<Fault | null> {
   if (process.env.EDGE_CONFIG) {
     try {
-      const fault = faultFromChaosState(await get('chaos'));
+      const fault = faultFromChaosState(await get(chaosKey()));
       if (fault) return fault;
     } catch (e) {
       log('warn', { event: 'chaos-read-failed', error: String(e) });
