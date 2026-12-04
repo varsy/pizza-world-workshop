@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildChaosState, isAuthorized, describe, ChaosRequestError, chaosKey } from '../api/chaos.ts';
+import { buildChaosState, isAuthorized, describe, ChaosRequestError, chaosKey, envFault } from '../api/chaos.ts';
 import { chaosKey as checkoutChaosKey } from '../api/checkout.ts';
 
 const now = new Date('2026-01-01T12:00:00Z');
@@ -49,4 +49,10 @@ test('production and previews use separate Edge Config keys, the same in both fu
     assert.equal(chaosKey(env), key);
     assert.equal(checkoutChaosKey(env), key);
   }
+});
+
+test('envFault reports CHECKOUT_FAULT and treats other values (e.g. "off") as no fault', () => {
+  assert.equal(envFault({ CHECKOUT_FAULT: 'bad-promo' }), 'bad-promo');
+  assert.equal(envFault({ CHECKOUT_FAULT: 'off' }), null);
+  assert.equal(envFault({}), null);
 });

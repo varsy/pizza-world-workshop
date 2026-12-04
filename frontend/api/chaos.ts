@@ -67,6 +67,12 @@ export function buildChaosState(input: unknown, now = new Date()): ChaosState {
   };
 }
 
+/** The CHECKOUT_FAULT env var (set + redeploy) as /api/checkout sees it; any other value means off. */
+export function envFault(env: Record<string, string | undefined> = process.env): Scenario | null {
+  const v = env.CHECKOUT_FAULT;
+  return v !== undefined && (SCENARIOS as readonly string[]).includes(v) ? (v as Scenario) : null;
+}
+
 export function isAuthorized(header: string | null, token: string | undefined): boolean {
   if (!token || !header?.startsWith('Bearer ')) return false;
   const given = Buffer.from(header.slice('Bearer '.length));
@@ -121,7 +127,7 @@ async function guarded(request: Request, action: () => Promise<Response>): Promi
 
 export async function GET(): Promise<Response> {
   const state = process.env.EDGE_CONFIG ? await get(chaosKey()).catch(() => null) : null;
-  return json({ ...describe(state), key: chaosKey(), scenarios: SCENARIOS });
+  return json({ ...describe(state), key: chaosKey(), envFault: envFault(), scenarios: SCENARIOS });
 }
 
 export function POST(request: Request): Promise<Response> {
