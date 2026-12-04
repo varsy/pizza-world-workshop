@@ -7,12 +7,12 @@ Frontend deployed to Vercel. Backend is not deployed — frontend uses mock data
 
 ## Task workflow
 
-0. Take the task from Jira project `PZG` (see the Jira section in AGENTS.md) and move it to In Progress.
+0. Read the GitHub issue you were given (see the Issues section in AGENTS.md). There is no Jira for this repository.
 
-1. Create a feature branch from `main` (include the Jira key):
+1. Create a feature branch from `main` (include the issue number):
    ```
    git checkout main && git pull
-   git checkout -b feature/PZG-<number>-<short-name>
+   git checkout -b feature/<issue-number>-<short-name>
    ```
 
 2. Implement changes in backend and/or frontend (see AGENTS.md for file locations).
@@ -26,11 +26,12 @@ Frontend deployed to Vercel. Backend is not deployed — frontend uses mock data
 4. Commit and push the branch:
    ```
    git add -A
-   git commit -m "PZG-<number>: <description>"
-   git push -u origin feature/PZG-<number>-<short-name>
+   git commit -m "#<issue-number>: <description>"
+   git push -u origin feature/<issue-number>-<short-name>
+   gh pr create --base main --fill   # description must contain: Closes #<issue-number>
    ```
 
-5. **Deploy to Vercel and get the preview URL** — use the Vercel CLI:
+5. **Only if Vercel access is set up** (`vercel whoami` succeeds), deploy a preview with the Vercel CLI. Otherwise skip this step:
    ```
    cd frontend
    vercel --yes 2>&1 | grep -oE 'https://[^ ]+\.vercel\.app' | tail -1
@@ -39,19 +40,20 @@ Frontend deployed to Vercel. Backend is not deployed — frontend uses mock data
 
 ## Summary format
 
-**Always** end your task summary with a clickable Vercel preview link. Use this exact format:
+**Always** end your task summary in this format:
 
 ```
 ## Done
 
 <What was changed — bullet points for backend and frontend>
 
-**Jira:** https://jetbrains-team-bitdsbm5.atlassian.net/browse/PZG-<number>
-**Branch:** `feature/PZG-<number>-<short-name>`
-**Preview:** <actual URL from `vercel` CLI output>
+**Issue:** https://github.com/varsy/pizza-world-workshop/issues/<issue-number>
+**PR:** <pull request URL>
+**Branch:** `feature/<issue-number>-<short-name>`
+**Preview:** <actual URL from `vercel` CLI output, or "not deployed (no Vercel access)">
 ```
 
-The preview URL **must** come from the `vercel` CLI output. Do not guess or construct the URL manually. It must be a full clickable link, not inside a code block.
+When deployed, the preview URL **must** come from the `vercel` CLI output. Do not guess or construct the URL manually. It must be a full clickable link, not inside a code block.
 
 ## Important rules
 
@@ -61,4 +63,4 @@ The preview URL **must** come from the `vercel` CLI output. Do not guess or cons
 - **No Lombok.** Standard Java getters/setters.
 - **UI style:** Minimal, lots of whitespace. Serif headings (DM Serif Display), sans-serif body (Inter). See current `App.css` for reference.
 - **English only** in code, comments, and UI text. Prices in USD ($).
-- **Jira:** after deploying, comment on the `PZG` issue with the summary, branch and preview URL, then move it to In Review.
+- **Issue:** when done, comment on the GitHub issue with the summary, branch, PR link and preview URL (if any).
