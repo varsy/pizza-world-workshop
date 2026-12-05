@@ -632,3 +632,27 @@ body {
     width: 100vw;
   }
 }
+
+.menu-search {
+  margin: 0 auto 3rem;
+  max-width: 480px;
+}
+
+.menu-search-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  border: 1px solid #ddd;
+  border-radius: 0;
+  background: transparent;
+}
+
+.menu-search-input:focus {
+  outline: none;
+  border-color: #1a1a1a;
+}
+
+.menu-search-empty {
+  text-align: center;
+  color: #888;
+}

@@ -52,4 +52,27 @@ class PizzaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Test Pizza"));
     }
+
+    @Test
+    void shouldReturnPizzasMatchingSearch() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "Diav"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Diavola"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenSearchHasNoMatch() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "no-such-pizza"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldSearchCaseInsensitively() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "mARGher"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Margherita"));
+    }
 }
