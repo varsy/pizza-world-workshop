@@ -106,6 +106,13 @@ class OrderControllerTest {
     }
 
     @Test
+    void shouldTreatSearchTextAsDataNotSql() throws Exception {
+        mockMvc.perform(get("/api/orders/search").param("customer", "zzz' OR '1'='1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void shouldUpdateOrderStatus() throws Exception {
         Pizza pizza = pizzaRepository.findAll().getFirst();
         String response = mockMvc.perform(post("/api/orders")

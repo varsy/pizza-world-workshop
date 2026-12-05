@@ -8,7 +8,6 @@ import com.jetbrains.pizzaworld.repository.OrderRepository;
 import com.jetbrains.pizzaworld.repository.PizzaRepository;
 import com.jetbrains.pizzaworld.service.LoyaltyService;
 import com.jetbrains.pizzaworld.service.PricingService;
-import jakarta.persistence.EntityManager;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,16 +24,13 @@ public class OrderController {
     private final PizzaRepository pizzaRepository;
     private final PricingService pricingService;
     private final LoyaltyService loyaltyService;
-    private final EntityManager entityManager;
 
     public OrderController(OrderRepository orderRepository, PizzaRepository pizzaRepository,
-                           PricingService pricingService, LoyaltyService loyaltyService,
-                           EntityManager entityManager) {
+                           PricingService pricingService, LoyaltyService loyaltyService) {
         this.orderRepository = orderRepository;
         this.pizzaRepository = pizzaRepository;
         this.pricingService = pricingService;
         this.loyaltyService = loyaltyService;
-        this.entityManager = entityManager;
     }
 
     @GetMapping
@@ -44,11 +40,8 @@ public class OrderController {
 
     /** Orders whose customer name contains the given text, case-insensitive. */
     @GetMapping("/search")
-    @SuppressWarnings("unchecked")
     public List<PizzaOrder> searchOrders(@RequestParam String customer) {
-        String sql = "SELECT * FROM pizza_order WHERE LOWER(customer_name) LIKE '%"
-                + customer.toLowerCase() + "%' ORDER BY created_at DESC";
-        return entityManager.createNativeQuery(sql, PizzaOrder.class).getResultList();
+        return orderRepository.findByCustomerNameContainingIgnoreCaseOrderByCreatedAtDesc(customer);
     }
 
     @GetMapping("/{id}")
