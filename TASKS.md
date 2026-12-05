@@ -42,7 +42,7 @@ git add -A && git commit -m "Keep quantities in orders"
 
 ## Task 2: pizza ratings (feature, in the IDE)
 
-Open Air in IntelliJ IDEA and give this to an agent, for example Claude Code, Codex, Junie or Antigravity. Start it straight away: it takes a few minutes, and you'll review Task 1 while it works.
+Open Air in IntelliJ IDEA and give this to an agent, for example Claude Code, Codex, Junie or Antigravity. Start it straight away and **let it run**: it takes a few minutes, and you'll review Task 1 while it works. You don't have to finish this task to do Task 3.
 
 > Add ratings to pizzas. Each pizza has a rating from 0 to 5 with one decimal; give the seed pizzas realistic ratings. Add `GET /api/pizzas/top?limit=3`, which returns the highest-rated pizzas, best first. On the menu page, show each pizza's rating next to its price. Follow AGENTS.md.
 
@@ -61,11 +61,17 @@ While the Task 2 agent works, review your Task 1 commit (**Git | Show History**,
 4. Run the tests yourself.
 5. Select the part you don't like and ask the agent to rework it. Accept the rest.
 
-When you're happy with Task 2, commit it. Not finished in time? Put it aside with `git stash -u` and carry on; you can come back to it later.
+When you're happy with Task 2, commit it. Not finished when Task 3 starts? That's fine: stop the agent, put the work aside with `git stash -u` and carry on. You can come back to it later with `git switch workshop` and `git stash pop`.
 
 ## Task 3: own the result
 
-**First make sure no agent is running and `git status` shows nothing to commit.**
+**First make sure no agent is running and `git status` shows nothing to commit** (commit, or `git stash -u`).
+
+Task 3 starts from a clean copy of the project, on its own branch, so it works the same whatever your agents did in Tasks 1 and 2:
+
+```bash
+git switch -c task-3 origin/workshop
+```
 
 A teammate's agent picked up this ticket overnight:
 
@@ -74,7 +80,7 @@ A teammate's agent picked up this ticket overnight:
 Its summary says: *"Done. PricingService now uses cents. All tests pass."* The change is in `tasks/task-3-agent-change.patch`. Apply it:
 
 ```bash
-git apply --3way tasks/task-3-agent-change.patch
+git apply tasks/task-3-agent-change.patch
 ./gradlew test
 ```
 
@@ -85,6 +91,8 @@ The tests are green. Would you merge it? You have five minutes:
 1. Find what's wrong. Use the IDE, not your eyes: Find Usages on what changed, and a close look at what happened to the tests.
 2. Fix it, yourself or with an agent, and make the tests prove it.
 3. Run the tests and commit.
+
+Your Task 1 and Task 2 work is still on the `workshop` branch: `git switch workshop` takes you back.
 
 ## If you have time: ask for a second opinion
 
