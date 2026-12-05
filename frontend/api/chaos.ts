@@ -5,7 +5,9 @@
  *   POST   /api/chaos  {"scenario","rate","ttlMinutes","reason"}   enable a fault   (Authorization: Bearer $CHAOS_TOKEN)
  *   DELETE /api/chaos                                   disable the fault           (Authorization: Bearer $CHAOS_TOKEN)
  *
- * State lives in Vercel Edge Config (key "chaos"); /api/checkout reads it on every request.
+ * State lives in Vercel Edge Config; /api/checkout reads it on every request. The key depends on the
+ * environment (see chaosKey): production uses "chaos", previews and local runs use "chaos-preview", so a
+ * fault enabled on a preview never reaches production, even though both share one Edge Config store.
  * Changes propagate to all regions within ~10 seconds. A fault always expires after ttlMinutes.
  *
  * Env: EDGE_CONFIG (connection string), CHAOS_TOKEN, VERCEL_CHAOS_API_TOKEN (Edge Config write), VERCEL_TEAM_ID
@@ -32,7 +34,11 @@ export interface ChaosOff {
 
 const DEFAULT_TTL_MINUTES = 30;
 const MAX_TTL_MINUTES = 240;
-const EDGE_CONFIG_KEY = 'chaos';
+
+/** Edge Config key for this environment. Keep in sync with chaosKey in api/checkout.ts (a test checks it). */
+export function chaosKey(env: Record<string, string | undefined> = process.env): string {
+  return env.VERCEL_ENV === 'production' ? 'chaos' : 'chaos-preview';
+}
 
 export class ChaosRequestError extends Error {
   readonly status = 400;
@@ -59,6 +65,12 @@ export function buildChaosState(input: unknown, now = new Date()): ChaosState {
     until: new Date(now.getTime() + ttlMinutes * 60_000).toISOString(),
     reason: reason ? reason.slice(0, 200) : null,
   };
+}
+
+/** The CHECKOUT_FAULT env var (set + redeploy) as /api/checkout sees it; any other value means off. */
+export function envFault(env: Record<string, string | undefined> = process.env): Scenario | null {
+  const v = env.CHECKOUT_FAULT;
+  return v !== undefined && (SCENARIOS as readonly string[]).includes(v) ? (v as Scenario) : null;
 }
 
 export function isAuthorized(header: string | null, token: string | undefined): boolean {
@@ -95,7 +107,7 @@ async function writeState(value: ChaosState | ChaosOff): Promise<void> {
   const res = await fetch(`https://api.vercel.com/v1/edge-config/${edgeConfigId}/items${team}`, {
     method: 'PATCH',
     headers: { Authorization: `Bearer ${apiToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ items: [{ operation: 'upsert', key: EDGE_CONFIG_KEY, value: value }] }),
+    body: JSON.stringify({ items: [{ operation: 'upsert', key: chaosKey(), value: value }] }),
   });
   if (!res.ok) throw new Error(`Edge Config write failed: HTTP ${res.status} ${await res.text()}`);
 }
@@ -114,8 +126,8 @@ async function guarded(request: Request, action: () => Promise<Response>): Promi
 }
 
 export async function GET(): Promise<Response> {
-  const state = process.env.EDGE_CONFIG ? await get(EDGE_CONFIG_KEY).catch(() => null) : null;
-  return json({ ...describe(state), scenarios: SCENARIOS });
+  const state = process.env.EDGE_CONFIG ? await get(chaosKey()).catch(() => null) : null;
+  return json({ ...describe(state), key: chaosKey(), envFault: envFault(), scenarios: SCENARIOS });
 }
 
 export function POST(request: Request): Promise<Response> {

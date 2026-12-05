@@ -1,70 +1,72 @@
 ---
 name: chaos-trigger
-description: Provoke a controlled production incident in Pizza World's checkout via the Chaos API (/api/chaos), generate traffic and confirm the errors show up in Vercel runtime logs; also check or switch off a running fault. Use when asked to "break checkout", "simulate / trigger an incident", "turn on chaos", "what chaos is running" or "stop the chaos".
+description: Provoke a controlled production incident in Pizza World's checkout by setting the CHECKOUT_FAULT env var and redeploying, generate traffic and confirm the errors show up in Vercel runtime logs; also check or switch off a running fault. Use when asked to "break checkout", "simulate / trigger an incident", "turn on chaos", "what chaos is running" or "stop the chaos".
 ---
 
 # Chaos trigger
 
-Turns on a fault in `POST /api/checkout` at runtime (no redeploy) and proves it is visible. The fault lives in Vercel Edge Config and **always expires** after `ttlMinutes`.
+Turns on a fault in `POST /api/checkout` on this copy's own production and proves it is visible. The fault is the `CHECKOUT_FAULT` env var of the Vercel project; changing it needs a production redeploy (about a minute). It does **not** expire on its own, so always switch it off when the demo is over. Switching off sets the value to `off` (never delete the variable: the Vercel CLI blocks deletes by agents until a human approves).
 
 ## Inputs
 
 | What | Value |
 |---|---|
-| Production URL | `https://pizza-world-github.vercel.app` |
-| Chaos token | env `CHAOS_TOKEN` (factory secret — never print it, never commit it) |
-| Jira project | `PZG` (do **not** create an issue — detecting the incident is the factory's job) |
+| Production URL | `https://pizza-world-workshop.vercel.app` (Vercel project `pizza-world-workshop`, team `pizza-world`; linked in `frontend/.vercel/project.json`) |
+| Vercel access | env `VERCEL_TOKEN` (factory secret, read by the Vercel CLI; never print it). Locally: `vercel whoami` must succeed. |
+| Issues | GitHub issues on `varsy/pizza-world-workshop` — do **not** open one; detecting the incident is the factory's job |
 
 ## Scenarios
 
-| `scenario` | Effect | What shows up in Vercel logs |
+| `CHECKOUT_FAULT` | Effect | What shows up in Vercel logs |
 |---|---|---|
 | `bad-promo` | Unknown promo code → **500** instead of 400; other requests keep working | `level:"error"`, `errorType:"TypeError"`, `Cannot read properties of undefined (reading 'discountPercent')`, stack `checkout.ts` |
 | `error` | Every checkout → **500** | `level:"error"`, `Pricing service unavailable (injected fault)` |
 | `slow` | Every checkout hangs → **504** timeout after 5 s | `Task timed out` / 504 on `/api/checkout` |
 
-`rate` (0–1] limits the share of affected requests — `0.3` looks more realistic than `1`.
+Any other value (e.g. `off`) means no fault.
 
 ## Steps
 
+Run everything from `frontend/`.
+
 1. **Check current state** — refuse to stack faults:
    ```bash
-   curl -s https://pizza-world-github.vercel.app/api/chaos
+   curl -s https://pizza-world-workshop.vercel.app/api/chaos   # "envFault": null = no fault
    ```
-   If `"active": true`, report it and stop unless asked to replace it.
+   If `envFault` is not null, report it and stop unless asked to replace it.
 
-2. **Enable** (defaults: `rate` 1, `ttlMinutes` 30, max 240):
+2. **Enable and redeploy production**:
    ```bash
-   curl -s -X POST https://pizza-world-github.vercel.app/api/chaos \
-     -H "Authorization: Bearer $CHAOS_TOKEN" -H "Content-Type: application/json" \
-     -d '{"scenario":"bad-promo","rate":1,"ttlMinutes":30,"reason":"factory demo"}'
+   vercel env update CHECKOUT_FAULT --environment production --value bad-promo --yes \
+     || printf 'bad-promo' | vercel env add CHECKOUT_FAULT production   # first time only
+   vercel deploy --prod --yes
    ```
-   Expect `{"ok":true,...}`. `401` = wrong token, `503` = Chaos API not configured.
 
-3. **Wait ~15 s** for Edge Config to propagate, then **generate traffic**:
+3. **Wait ~15 s** after the deploy (the domain switches over), check `envFault` is `bad-promo` via `/api/chaos`, then **generate traffic**:
    ```bash
-   BASE_URL=https://pizza-world-github.vercel.app ROUNDS=3 node frontend/scripts/synthetic-checkout.mjs
+   BASE_URL=https://pizza-world-workshop.vercel.app ROUNDS=3 node scripts/synthetic-checkout.mjs
    ```
    Expect `FAIL` (for `bad-promo`: the "unknown promo code" scenario returns 500).
 
 4. **Confirm the errors are in Vercel runtime logs**:
    ```bash
-   cd frontend && vercel logs --environment production --level error --since 5m --no-follow --no-branch --json | head -5
+   vercel logs --environment production --query 'level:error' --since 5m --json | head -5
    ```
-   Each line's `message` is a JSON log with `level`, `errorType`, `error`, `requestId`, `fault`.
+   Each line's `message` is a JSON log with `level`, `errorType`, `error`, `requestId`, `fault`. Logs can lag by up to a minute: if nothing comes back, wait and retry.
 
-5. **Report**: scenario, rate, expiry time (`until`), synthetic result, 1–2 sample `requestId`s.
+5. **Report**: scenario, deployment URL, synthetic result, 1–2 sample `requestId`s, and a reminder that the fault stays on until switched off.
 
 ## Switch off
 
 ```bash
-curl -s -X DELETE https://pizza-world-github.vercel.app/api/chaos -H "Authorization: Bearer $CHAOS_TOKEN"
+vercel env update CHECKOUT_FAULT --environment production --value off --yes
+vercel deploy --prod --yes
+sleep 15; curl -s https://pizza-world-workshop.vercel.app/api/chaos                              # "envFault": null
+BASE_URL=https://pizza-world-workshop.vercel.app node scripts/synthetic-checkout.mjs   # must PASS
 ```
-Wait ~15 s and verify: `BASE_URL=https://pizza-world-github.vercel.app node frontend/scripts/synthetic-checkout.mjs` → `PASS`.
 
 ## Rules
 
-- Only this project's own production URL. Never point it at another project.
-- Never set `ttlMinutes` above 240. Default to 30.
-- One fault at a time.
-- Never print `CHAOS_TOKEN`.
+- Only this copy's project `pizza-world-workshop` (team `pizza-world`). Never use `--scope junie` and never touch `pizza-world-github` / `pizza-world-github.vercel.app`: that is the original repository's project and live site.
+- One fault at a time. Always switch it off at the end of a demo.
+- Never print `VERCEL_TOKEN`.
