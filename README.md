@@ -4,7 +4,10 @@ Sample app for the workshop **Delegate to Agents and Ship with Confidence with J
 
 ## Doing the workshop?
 
-The tasks are on the `workshop` branch: **[open TASKS.md](https://github.com/varsy/pizza-world-workshop/blob/workshop/TASKS.md)**. Every command and prompt there is ready to copy and paste.
+Everything for attendees is on the `workshop` branch:
+
+1. **[SETUP.md](https://github.com/varsy/pizza-world-workshop/blob/workshop/SETUP.md)**: set up your laptop, about 15 minutes.
+2. **[TASKS.md](https://github.com/varsy/pizza-world-workshop/blob/workshop/TASKS.md)**: the three tasks. Every command and prompt there is ready to copy and paste.
 
 ```bash
 git clone -b workshop https://github.com/varsy/pizza-world-workshop.git
