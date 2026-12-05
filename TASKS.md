@@ -1,6 +1,6 @@
 # Workshop tasks
 
-Three tasks for Act 2: **delegate** two of them to agents, **review** what comes back in IntelliJ IDEA, and **own** the result of the third.
+Three tasks, one at a time: **delegate** the first two to agents, **review** what comes back in IntelliJ IDEA, and **own** the result of the third.
 
 Before you start, get the latest version of this branch and check that everything is green:
 
@@ -9,22 +9,23 @@ git pull
 ./gradlew test
 ```
 
+(On Windows use `gradlew.bat` wherever this page says `./gradlew`.)
+
 Every agent reads `AGENTS.md`, the team rules file, so you don't have to repeat the conventions in your prompts. Everything stays local: no push, no deploy.
 
-## Task A: pizza ratings (feature)
+**One agent at a time.** Wait until an agent has finished and you've committed its work before you start the next task.
 
-Give this to one agent, for example Claude Code, Codex or Antigravity.
+## Task 1: the missing pizza (bug, from the terminal)
 
-> Add ratings to pizzas. Each pizza has a rating from 0 to 5 with one decimal; give the seed pizzas realistic ratings. Add `GET /api/pizzas/top?limit=3`, which returns the highest-rated pizzas, best first. On the menu page, show each pizza's rating next to its price. Follow AGENTS.md.
+Start a CLI agent through Air Gateway in the project folder:
 
-Done when:
-- `GET /api/pizzas` returns a `rating` for every pizza, and `/api/pizzas/top` returns the best ones in order.
-- The menu shows ratings, also without a running backend (mock data).
-- `./gradlew test` and, in `frontend/`, `npm run lint && npm run build && npm test` pass.
+```bash
+central run claude
+```
 
-## Task B: the missing pizza (bug)
+(`codex`, `junie` or `antigravity` work the same way. No Air Gateway on your laptop? Give the prompt to an agent in Air inside IntelliJ IDEA.)
 
-Give this to a second agent **at the same time**, for example Junie.
+Give it this bug report:
 
 > Bug report: a customer put two Margheritas and one Diavola in the cart and placed the order. The kitchen got an order with one Margherita and one Diavola, and the customer was charged for two pizzas, not three. Reproduce it with a failing test first, then fix it. Also check what happens when one of the pizza ids in an order doesn't exist. Follow AGENTS.md.
 
@@ -33,9 +34,26 @@ Done when:
 - An order for two Margheritas and a Diavola contains three pizzas and its total covers all three.
 - `./gradlew test` passes.
 
-## Review A and B in the IDE
+Then quit the agent and commit:
 
-Don't accept the changes on trust and don't read every line either. For each change:
+```bash
+git add -A && git commit -m "Keep quantities in orders"
+```
+
+## Task 2: pizza ratings (feature, in the IDE)
+
+Open Air in IntelliJ IDEA and give this to an agent, for example Claude Code, Codex, Junie or Antigravity. Start it straight away: it takes a few minutes, and you'll review Task 1 while it works.
+
+> Add ratings to pizzas. Each pizza has a rating from 0 to 5 with one decimal; give the seed pizzas realistic ratings. Add `GET /api/pizzas/top?limit=3`, which returns the highest-rated pizzas, best first. On the menu page, show each pizza's rating next to its price. Follow AGENTS.md.
+
+Done when:
+- `GET /api/pizzas` returns a `rating` for every pizza, and `/api/pizzas/top` returns the best ones in order.
+- The menu shows ratings, also without a running backend (mock data).
+- `./gradlew test` and, in `frontend/`, `npm run lint && npm run build && npm test` pass.
+
+## Review in the IDE
+
+While the Task 2 agent works, review your Task 1 commit (**Git | Show History**, or the Git tool window). When Task 2 is done, review that change the same way. Don't accept a change on trust and don't read every line either:
 
 1. Open the diff in IntelliJ IDEA.
 2. Put the caret on a method or field the agent changed and run **Find Usages**. Did it update every caller?
@@ -43,16 +61,20 @@ Don't accept the changes on trust and don't read every line either. For each cha
 4. Run the tests yourself.
 5. Select the part you don't like and ask the agent to rework it. Accept the rest.
 
-## Task C: own the result
+When you're happy with Task 2, commit it. Not finished in time? Put it aside with `git stash -u` and carry on; you can come back to it later.
+
+## Task 3: own the result
+
+**First make sure no agent is running and `git status` shows nothing to commit.**
 
 A teammate's agent picked up this ticket overnight:
 
 > **Compute order totals in integer cents.** Money as `double` picks up rounding errors. `PricingService` should work in cents; the API keeps returning dollars.
 
-Its summary says: *"Done. PricingService now uses cents. All tests pass."* The change is in `tasks/task-c-agent-change.patch`. Commit or stash your work from Tasks A and B first, then apply it:
+Its summary says: *"Done. PricingService now uses cents. All tests pass."* The change is in `tasks/task-3-agent-change.patch`. Apply it:
 
 ```bash
-git apply --3way tasks/task-c-agent-change.patch
+git apply --3way tasks/task-3-agent-change.patch
 ./gradlew test
 ```
 
