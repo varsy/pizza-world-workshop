@@ -205,6 +205,11 @@ body {
   font-size: 1.3rem;
 }
 
+.gallery-rating {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
 .gallery-size {
   font-size: 0.7rem;
   font-weight: 400;

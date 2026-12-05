@@ -2,6 +2,7 @@ package com.jetbrains.pizzaworld.controller;
 
 import com.jetbrains.pizzaworld.model.Pizza;
 import com.jetbrains.pizzaworld.repository.PizzaRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +21,15 @@ public class PizzaController {
     @GetMapping
     public List<Pizza> getAllPizzas() {
         return pizzaRepository.findAll();
+    }
+
+    /** The highest-rated pizzas, best first. */
+    @GetMapping("/top")
+    public ResponseEntity<List<Pizza>> getTopPizzas(@RequestParam(defaultValue = "3") int limit) {
+        if (limit < 1) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(pizzaRepository.findAllByOrderByRatingDescNameAsc(PageRequest.of(0, limit)));
     }
 
     @GetMapping("/{id}")

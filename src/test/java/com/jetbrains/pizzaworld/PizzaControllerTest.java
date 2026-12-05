@@ -45,6 +45,28 @@ class PizzaControllerTest {
     }
 
     @Test
+    void shouldReturnRatings() throws Exception {
+        mockMvc.perform(get("/api/pizzas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name == 'Margherita')].rating").value(4.6));
+    }
+
+    @Test
+    void shouldReturnTopRatedPizzasBestFirst() throws Exception {
+        mockMvc.perform(get("/api/pizzas/top").param("limit", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].name").value("Quattro Formaggi"))
+                .andExpect(jsonPath("$[1].name").value("Diavola"));
+    }
+
+    @Test
+    void shouldRejectNonPositiveTopLimit() throws Exception {
+        mockMvc.perform(get("/api/pizzas/top").param("limit", "0"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void shouldCreatePizza() throws Exception {
         mockMvc.perform(post("/api/pizzas")
                         .contentType(MediaType.APPLICATION_JSON)

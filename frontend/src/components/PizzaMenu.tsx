@@ -57,6 +57,9 @@ export function PizzaMenu({ onAddToCart }: Props) {
             <p className="gallery-desc">{pizza.description}</p>
             <div className="gallery-meta">
               <span className="gallery-price">${pizza.price}</span>
+              <span className="gallery-rating" aria-label={`Rated ${pizza.rating.toFixed(1)} out of 5`}>
+                ★ {pizza.rating.toFixed(1)}
+              </span>
               <span className="gallery-size">{pizza.size}</span>
             </div>
             <button

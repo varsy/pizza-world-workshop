@@ -16,6 +16,7 @@ public class Pizza {
     private String description;
     private double price;
     private String size;
+    private double rating;
 
     public Pizza() {
     }
@@ -25,6 +26,11 @@ public class Pizza {
         this.description = description;
         this.price = price;
         this.size = size;
+    }
+
+    public Pizza(String name, String description, double price, String size, double rating) {
+        this(name, description, price, size);
+        this.rating = rating;
     }
 
     public Long getId() {
@@ -65,5 +71,13 @@ public class Pizza {
 
     public void setSize(String size) {
         this.size = size;
+    }
+
+    public double getRating() {
+        return rating;
+    }
+
+    public void setRating(double rating) {
+        this.rating = rating;
     }
 }
