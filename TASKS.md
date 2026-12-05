@@ -4,6 +4,8 @@ Every command and prompt on this page is in a box with a copy button (top right 
 
 Three tasks, one at a time: **delegate** the first two to agents, **review** what comes back in IntelliJ IDEA, and **own** the result of the third.
 
+Laptop not set up yet? Start with [SETUP.md](SETUP.md).
+
 Before you start, get the latest version of this branch and check that everything is green:
 
 ```bash
