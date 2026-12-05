@@ -38,6 +38,33 @@ class OrderControllerTest {
     }
 
     @Test
+    void shouldPriceOrder() throws Exception {
+        Pizza margherita = pizzaRepository.findAll().stream()
+                .filter(p -> p.getName().equals("Margherita")).findFirst().orElseThrow();
+        // 8.99 + 3.50 delivery
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerName\":\"Priya\",\"pizzaIds\":[" + margherita.getId() + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(12.49))
+                .andExpect(jsonPath("$.loyaltyPoints").value(12));
+    }
+
+    @Test
+    void shouldSearchOrdersByCustomerName() throws Exception {
+        Pizza pizza = pizzaRepository.findAll().getFirst();
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerName\":\"Fatima Al Mansoori\",\"pizzaIds\":[" + pizza.getId() + "]}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/orders/search").param("customer", "mansoori"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].customerName").value("Fatima Al Mansoori"));
+    }
+
+    @Test
     void shouldRejectOrderWithNoPizzas() throws Exception {
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)

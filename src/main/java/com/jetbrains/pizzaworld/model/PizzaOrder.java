@@ -28,6 +28,11 @@ public class PizzaOrder {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** What the customer pays, in dollars. */
+    private double total;
+
+    private int loyaltyPoints;
+
     public PizzaOrder() {
     }
 
@@ -74,5 +79,21 @@ public class PizzaOrder {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public double getTotal() {
+        return total;
+    }
+
+    public void setTotal(double total) {
+        this.total = total;
+    }
+
+    public int getLoyaltyPoints() {
+        return loyaltyPoints;
+    }
+
+    public void setLoyaltyPoints(int loyaltyPoints) {
+        this.loyaltyPoints = loyaltyPoints;
     }
 }

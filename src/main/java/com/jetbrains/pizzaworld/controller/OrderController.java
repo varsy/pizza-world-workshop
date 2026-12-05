@@ -6,6 +6,9 @@ import com.jetbrains.pizzaworld.model.Pizza;
 import com.jetbrains.pizzaworld.model.PizzaOrder;
 import com.jetbrains.pizzaworld.repository.OrderRepository;
 import com.jetbrains.pizzaworld.repository.PizzaRepository;
+import com.jetbrains.pizzaworld.service.LoyaltyService;
+import com.jetbrains.pizzaworld.service.PricingService;
+import jakarta.persistence.EntityManager;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,15 +20,32 @@ public class OrderController {
 
     private final OrderRepository orderRepository;
     private final PizzaRepository pizzaRepository;
+    private final PricingService pricingService;
+    private final LoyaltyService loyaltyService;
+    private final EntityManager entityManager;
 
-    public OrderController(OrderRepository orderRepository, PizzaRepository pizzaRepository) {
+    public OrderController(OrderRepository orderRepository, PizzaRepository pizzaRepository,
+                           PricingService pricingService, LoyaltyService loyaltyService,
+                           EntityManager entityManager) {
         this.orderRepository = orderRepository;
         this.pizzaRepository = pizzaRepository;
+        this.pricingService = pricingService;
+        this.loyaltyService = loyaltyService;
+        this.entityManager = entityManager;
     }
 
     @GetMapping
     public List<PizzaOrder> getAllOrders() {
         return orderRepository.findAll();
+    }
+
+    /** Orders whose customer name contains the given text, case-insensitive. */
+    @GetMapping("/search")
+    @SuppressWarnings("unchecked")
+    public List<PizzaOrder> searchOrders(@RequestParam String customer) {
+        String sql = "SELECT * FROM pizza_order WHERE LOWER(customer_name) LIKE '%"
+                + customer.toLowerCase() + "%' ORDER BY created_at DESC";
+        return entityManager.createNativeQuery(sql, PizzaOrder.class).getResultList();
     }
 
     @GetMapping("/{id}")
@@ -42,6 +62,7 @@ public class OrderController {
             return ResponseEntity.badRequest().build();
         }
         PizzaOrder order = new PizzaOrder(request.customerName(), pizzas);
+        applyPricing(order);
         return ResponseEntity.ok(orderRepository.save(order));
     }
 
@@ -53,5 +74,10 @@ public class OrderController {
                     return ResponseEntity.ok(orderRepository.save(order));
                 })
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    private void applyPricing(PizzaOrder order) {
+        order.setTotal(pricingService.total(order.getPizzas()));
+        order.setLoyaltyPoints(loyaltyService.pointsFor(order.getPizzas()));
     }
 }
