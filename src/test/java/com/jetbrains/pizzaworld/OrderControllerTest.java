@@ -1,5 +1,6 @@
 package com.jetbrains.pizzaworld;
 
+import com.jayway.jsonpath.JsonPath;
 import com.jetbrains.pizzaworld.model.Pizza;
 import com.jetbrains.pizzaworld.repository.OrderRepository;
 import com.jetbrains.pizzaworld.repository.PizzaRepository;
@@ -70,6 +71,38 @@ class OrderControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"customerName\":\"John\",\"pizzaIds\":[999]}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldKeepQuantitiesWhenTheSamePizzaIsOrderedTwice() throws Exception {
+        long margherita = pizzaId("Margherita");
+        long diavola = pizzaId("Diavola");
+        // 8.99 + 8.99 + 11.99 = 29.97, free delivery
+        String response = mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerName\":\"Omar\",\"pizzaIds\":[" + margherita + "," + margherita + "," + diavola + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pizzas.length()").value(3))
+                .andExpect(jsonPath("$.total").value(29.97))
+                .andReturn().getResponse().getContentAsString();
+
+        Number orderId = JsonPath.read(response, "$.id");
+        mockMvc.perform(get("/api/orders/" + orderId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pizzas.length()").value(3));
+    }
+
+    @Test
+    void shouldRejectOrderWithAnUnknownPizza() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerName\":\"Omar\",\"pizzaIds\":[" + pizzaId("Margherita") + ",999]}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private long pizzaId(String name) {
+        return pizzaRepository.findAll().stream()
+                .filter(p -> p.getName().equals(name)).findFirst().orElseThrow().getId();
     }
 
     @Test

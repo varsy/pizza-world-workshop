@@ -13,6 +13,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -57,10 +60,17 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<PizzaOrder> createOrder(@RequestBody OrderRequest request) {
-        List<Pizza> pizzas = pizzaRepository.findAllById(request.pizzaIds());
-        if (pizzas.isEmpty()) {
+        List<Long> pizzaIds = request.pizzaIds();
+        if (pizzaIds == null || pizzaIds.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
+        // findAllById returns each pizza once, so map the ids back to keep quantities.
+        Map<Long, Pizza> pizzasById = pizzaRepository.findAllById(pizzaIds).stream()
+                .collect(Collectors.toMap(Pizza::getId, Function.identity()));
+        if (!pizzasById.keySet().containsAll(pizzaIds)) {
+            return ResponseEntity.badRequest().build();
+        }
+        List<Pizza> pizzas = pizzaIds.stream().map(pizzasById::get).toList();
         PizzaOrder order = new PizzaOrder(request.customerName(), pizzas);
         applyPricing(order);
         return ResponseEntity.ok(orderRepository.save(order));
