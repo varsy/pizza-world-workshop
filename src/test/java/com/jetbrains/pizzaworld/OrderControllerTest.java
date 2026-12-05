@@ -51,6 +51,29 @@ class OrderControllerTest {
     }
 
     @Test
+    void shouldPreserveTotalForSubCentPrices() throws Exception {
+        long first = createPizza("Sub-cent A", 12.497);
+        long second = createPizza("Sub-cent B", 12.497);
+        // 12.497 + 12.497 = 24.994 -> 24.99, below free delivery: 24.99 + 3.50
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerName\":\"Ana\",\"pizzaIds\":[" + first + "," + second + "]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pizzas.length()").value(2))
+                .andExpect(jsonPath("$.total").value(28.49));
+    }
+
+    private long createPizza(String name, double price) throws Exception {
+        String response = mockMvc.perform(post("/api/pizzas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"" + name + "\",\"description\":\"Test\",\"price\":" + price
+                                + ",\"size\":\"Medium\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return Long.parseLong(response.replaceAll(".*\"id\":(\\d+).*", "$1"));
+    }
+
+    @Test
     void shouldSearchOrdersByCustomerName() throws Exception {
         Pizza pizza = pizzaRepository.findAll().getFirst();
         mockMvc.perform(post("/api/orders")

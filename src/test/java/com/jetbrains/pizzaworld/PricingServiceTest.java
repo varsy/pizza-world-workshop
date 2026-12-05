@@ -57,4 +57,14 @@ class PricingServiceTest {
         assertEquals(100L, pricingService.subtotalCents(pizzas));
         assertEquals(4.50, pricingService.total(pizzas));
     }
+
+    @Test
+    void shouldRoundCombinedSubtotalOfSubCentPricesOnce() {
+        List<Pizza> pizzas = List.of(pizza(12.497), pizza(12.497));
+        // 24.994 rounds to 2499 cents: below free delivery, so 3.50 is added
+        assertEquals(2499L, pricingService.subtotalCents(pizzas));
+        assertEquals(350L, pricingService.deliveryFeeCents(2499L));
+        assertEquals(2849L, pricingService.totalCents(pizzas));
+        assertEquals(28.49, pricingService.total(pizzas));
+    }
 }

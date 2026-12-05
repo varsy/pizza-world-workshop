@@ -9,8 +9,10 @@ import java.util.List;
  * Prices an order: the pizzas plus a delivery fee.
  * <p>
  * All arithmetic is done in integer cents to avoid floating-point rounding errors.
- * The dollar methods ({@link #subtotal}, {@link #deliveryFee}, {@link #total}) only
- * convert at the boundary, so the API keeps returning dollars.
+ * Pizza prices (dollars, possibly with sub-cent digits) are summed and the combined
+ * subtotal is rounded to cents once, exactly as before; delivery and total are then
+ * integer cents. The dollar methods ({@link #subtotal}, {@link #deliveryFee},
+ * {@link #total}) only convert at the boundary, so the API keeps returning dollars.
  */
 @Service
 public class PricingService {
@@ -18,9 +20,13 @@ public class PricingService {
     static final long FREE_DELIVERY_FROM_CENTS = 2500;
     static final long DELIVERY_FEE_CENTS = 350;
 
-    /** Sum of the pizza prices, in cents. */
+    /**
+     * Sum of the pizza prices, in cents. The prices are summed first and the combined
+     * subtotal is rounded to cents once, so sub-cent prices (such as 12.497) price an
+     * order the same as before: two of them make 2499 cents, not 2500.
+     */
     public long subtotalCents(List<Pizza> pizzas) {
-        return pizzas.stream().mapToLong(p -> toCents(p.getPrice())).sum();
+        return toCents(pizzas.stream().mapToDouble(Pizza::getPrice).sum());
     }
 
     /** Delivery fee in cents; delivery is free from {@value #FREE_DELIVERY_FROM_CENTS} cents. */
