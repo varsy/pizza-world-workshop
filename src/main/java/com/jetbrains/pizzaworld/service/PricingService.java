@@ -6,31 +6,32 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Prices an order: the pizzas plus a delivery fee. All amounts are in dollars.
+ * Prices an order: the pizzas plus a delivery fee. All amounts are in integer cents,
+ * so sums never pick up floating-point rounding errors.
  */
 @Service
 public class PricingService {
 
-    static final double FREE_DELIVERY_FROM = 25.00;
-    static final double DELIVERY_FEE = 3.50;
+    static final long FREE_DELIVERY_FROM_CENTS = 2500;
+    static final long DELIVERY_FEE_CENTS = 350;
 
-    /** Sum of the pizza prices, in dollars. */
-    public double subtotal(List<Pizza> pizzas) {
-        return round(pizzas.stream().mapToDouble(Pizza::getPrice).sum());
+    /** Sum of the pizza prices, in cents. */
+    public long subtotal(List<Pizza> pizzas) {
+        return pizzas.stream().mapToLong(pizza -> toCents(pizza.getPrice())).sum();
     }
 
-    /** Delivery is free from {@value #FREE_DELIVERY_FROM} dollars. */
-    public double deliveryFee(double subtotal) {
-        return subtotal >= FREE_DELIVERY_FROM ? 0.0 : DELIVERY_FEE;
+    /** Delivery is free from 25 dollars. */
+    public long deliveryFee(long subtotal) {
+        return subtotal >= FREE_DELIVERY_FROM_CENTS ? 0 : DELIVERY_FEE_CENTS;
     }
 
-    /** What the customer pays, in dollars: subtotal plus delivery fee. */
-    public double total(List<Pizza> pizzas) {
-        double subtotal = subtotal(pizzas);
-        return round(subtotal + deliveryFee(subtotal));
+    /** What the customer pays, in cents: subtotal plus delivery fee. */
+    public long total(List<Pizza> pizzas) {
+        long subtotal = subtotal(pizzas);
+        return subtotal + deliveryFee(subtotal);
     }
 
-    private static double round(double amount) {
-        return Math.round(amount * 100) / 100.0;
+    private static long toCents(double dollars) {
+        return Math.round(dollars * 100);
     }
 }

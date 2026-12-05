@@ -87,7 +87,7 @@ public class OrderController {
     }
 
     private void applyPricing(PizzaOrder order) {
-        order.setTotal(pricingService.total(order.getPizzas()));
+        order.setTotal(pricingService.total(order.getPizzas()) / 100.0);
         order.setLoyaltyPoints(loyaltyService.pointsFor(order.getPizzas()));
     }
 }

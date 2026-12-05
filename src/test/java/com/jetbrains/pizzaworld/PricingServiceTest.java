@@ -19,19 +19,19 @@ class PricingServiceTest {
     @Test
     void shouldAddDeliveryFeeToSmallOrders() {
         List<Pizza> pizzas = List.of(pizza(10.99), pizza(8.99));
-        assertEquals(19.98, pricingService.subtotal(pizzas));
-        assertEquals(23.48, pricingService.total(pizzas));
+        assertEquals(1998, pricingService.subtotal(pizzas));
+        assertEquals(2348, pricingService.total(pizzas));
     }
 
     @Test
     void shouldDeliverLargeOrdersForFree() {
         List<Pizza> pizzas = List.of(pizza(12.99), pizza(12.99));
-        assertEquals(25.98, pricingService.total(pizzas));
+        assertEquals(2598, pricingService.total(pizzas));
     }
 
     @Test
     void shouldNotAccumulateRoundingErrors() {
         List<Pizza> pizzas = List.of(pizza(10.10), pizza(10.10), pizza(10.10));
-        assertEquals(30.30, pricingService.total(pizzas));
+        assertEquals(3030, pricingService.total(pizzas));
     }
 }

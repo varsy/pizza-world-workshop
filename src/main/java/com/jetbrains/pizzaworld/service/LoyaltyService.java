@@ -19,6 +19,7 @@ public class LoyaltyService {
 
     /** Points earned for an order of these pizzas: one per full dollar of the total. */
     public int pointsFor(List<Pizza> pizzas) {
-        return (int) pricingService.total(pizzas);
+        // total() is in cents
+        return (int) (pricingService.total(pizzas) / 100);
     }
 }
