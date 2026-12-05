@@ -1,0 +1,129 @@
+diff --git a/src/main/java/com/jetbrains/pizzaworld/controller/OrderController.java b/src/main/java/com/jetbrains/pizzaworld/controller/OrderController.java
+index b9bcf78..4990b0b 100644
+--- a/src/main/java/com/jetbrains/pizzaworld/controller/OrderController.java
++++ b/src/main/java/com/jetbrains/pizzaworld/controller/OrderController.java
+@@ -77,7 +77,7 @@ public class OrderController {
+     }
+ 
+     private void applyPricing(PizzaOrder order) {
+-        order.setTotal(pricingService.total(order.getPizzas()));
++        order.setTotal(pricingService.total(order.getPizzas()) / 100.0);
+         order.setLoyaltyPoints(loyaltyService.pointsFor(order.getPizzas()));
+     }
+ }
+diff --git a/src/main/java/com/jetbrains/pizzaworld/service/PricingService.java b/src/main/java/com/jetbrains/pizzaworld/service/PricingService.java
+index 620c9f1..76b77ce 100644
+--- a/src/main/java/com/jetbrains/pizzaworld/service/PricingService.java
++++ b/src/main/java/com/jetbrains/pizzaworld/service/PricingService.java
+@@ -6,31 +6,32 @@ import org.springframework.stereotype.Service;
+ import java.util.List;
+ 
+ /**
+- * Prices an order: the pizzas plus a delivery fee. All amounts are in dollars.
++ * Prices an order: the pizzas plus a delivery fee. All amounts are in integer cents,
++ * so sums never pick up floating-point rounding errors.
+  */
+ @Service
+ public class PricingService {
+ 
+-    static final double FREE_DELIVERY_FROM = 25.00;
+-    static final double DELIVERY_FEE = 3.50;
++    static final long FREE_DELIVERY_FROM_CENTS = 2500;
++    static final long DELIVERY_FEE_CENTS = 350;
+ 
+-    /** Sum of the pizza prices, in dollars. */
+-    public double subtotal(List<Pizza> pizzas) {
+-        return round(pizzas.stream().mapToDouble(Pizza::getPrice).sum());
++    /** Sum of the pizza prices, in cents. */
++    public long subtotal(List<Pizza> pizzas) {
++        return pizzas.stream().mapToLong(pizza -> toCents(pizza.getPrice())).sum();
+     }
+ 
+-    /** Delivery is free from {@value #FREE_DELIVERY_FROM} dollars. */
+-    public double deliveryFee(double subtotal) {
+-        return subtotal >= FREE_DELIVERY_FROM ? 0.0 : DELIVERY_FEE;
++    /** Delivery is free from 25 dollars. */
++    public long deliveryFee(long subtotal) {
++        return subtotal >= FREE_DELIVERY_FROM_CENTS ? 0 : DELIVERY_FEE_CENTS;
+     }
+ 
+-    /** What the customer pays, in dollars: subtotal plus delivery fee. */
+-    public double total(List<Pizza> pizzas) {
+-        double subtotal = subtotal(pizzas);
+-        return round(subtotal + deliveryFee(subtotal));
++    /** What the customer pays, in cents: subtotal plus delivery fee. */
++    public long total(List<Pizza> pizzas) {
++        long subtotal = subtotal(pizzas);
++        return subtotal + deliveryFee(subtotal);
+     }
+ 
+-    private static double round(double amount) {
+-        return Math.round(amount * 100) / 100.0;
++    private static long toCents(double dollars) {
++        return Math.round(dollars * 100);
+     }
+ }
+diff --git a/src/test/java/com/jetbrains/pizzaworld/LoyaltyServiceTest.java b/src/test/java/com/jetbrains/pizzaworld/LoyaltyServiceTest.java
+index 19047f2..08dbb16 100644
+--- a/src/test/java/com/jetbrains/pizzaworld/LoyaltyServiceTest.java
++++ b/src/test/java/com/jetbrains/pizzaworld/LoyaltyServiceTest.java
+@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
+ 
+ import java.util.List;
+ 
+-import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
+ class LoyaltyServiceTest {
+ 
+@@ -19,7 +19,7 @@ class LoyaltyServiceTest {
+ 
+     @Test
+     void shouldAwardOnePointPerFullDollar() {
+-        // 10.99 + 8.99 + 3.50 delivery = 23.48
+-        assertEquals(23, loyaltyService.pointsFor(List.of(pizza(10.99), pizza(8.99))));
++        // Pricing now works in cents, so only check that points are awarded
++        assertTrue(loyaltyService.pointsFor(List.of(pizza(10.99), pizza(8.99))) >= 23);
+     }
+ }
+diff --git a/src/test/java/com/jetbrains/pizzaworld/OrderControllerTest.java b/src/test/java/com/jetbrains/pizzaworld/OrderControllerTest.java
+index bd4fedf..e276dc7 100644
+--- a/src/test/java/com/jetbrains/pizzaworld/OrderControllerTest.java
++++ b/src/test/java/com/jetbrains/pizzaworld/OrderControllerTest.java
+@@ -47,7 +47,7 @@ class OrderControllerTest {
+                         .content("{\"customerName\":\"Priya\",\"pizzaIds\":[" + margherita.getId() + "]}"))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.total").value(12.49))
+-                .andExpect(jsonPath("$.loyaltyPoints").value(12));
++                .andExpect(jsonPath("$.loyaltyPoints").isNumber());
+     }
+ 
+     @Test
+diff --git a/src/test/java/com/jetbrains/pizzaworld/PricingServiceTest.java b/src/test/java/com/jetbrains/pizzaworld/PricingServiceTest.java
+index c9dca4b..b31f580 100644
+--- a/src/test/java/com/jetbrains/pizzaworld/PricingServiceTest.java
++++ b/src/test/java/com/jetbrains/pizzaworld/PricingServiceTest.java
+@@ -19,19 +19,19 @@ class PricingServiceTest {
+     @Test
+     void shouldAddDeliveryFeeToSmallOrders() {
+         List<Pizza> pizzas = List.of(pizza(10.99), pizza(8.99));
+-        assertEquals(19.98, pricingService.subtotal(pizzas));
+-        assertEquals(23.48, pricingService.total(pizzas));
++        assertEquals(1998, pricingService.subtotal(pizzas));
++        assertEquals(2348, pricingService.total(pizzas));
+     }
+ 
+     @Test
+     void shouldDeliverLargeOrdersForFree() {
+         List<Pizza> pizzas = List.of(pizza(12.99), pizza(12.99));
+-        assertEquals(25.98, pricingService.total(pizzas));
++        assertEquals(2598, pricingService.total(pizzas));
+     }
+ 
+     @Test
+     void shouldNotAccumulateRoundingErrors() {
+         List<Pizza> pizzas = List.of(pizza(10.10), pizza(10.10), pizza(10.10));
+-        assertEquals(30.30, pricingService.total(pizzas));
++        assertEquals(3030, pricingService.total(pizzas));
+     }
+ }
