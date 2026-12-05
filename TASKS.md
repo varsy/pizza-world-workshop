@@ -66,8 +66,8 @@ Done when:
 
 While the Task 2 agent works, review your Task 1 commit (**Git | Show History**, or the Git tool window). When Task 2 is done, review that change the same way. Don't accept a change on trust and don't read every line either:
 
-1. Open the diff in IntelliJ IDEA.
-2. Put the caret on a method or field the agent changed and run **Find Usages**. Did it update every caller?
+1. Open the diff in IntelliJ IDEA. If the project is still importing (progress bar at the bottom right), wait for it to finish, or the IDE can't find everything yet.
+2. Run **Find Usages** (Alt+F7, or ⌥F7 on macOS) on what the changed code calls or reads, for example `applyPricing` in `OrderController`. Does every other place that uses it still work? An endpoint method like `createOrder` shows "Nothing found": its callers are HTTP requests, not Java code.
 3. Look at the tests it added or changed. Do they check the behaviour, or only that the code runs?
 4. Run the tests yourself.
 5. Select the part you don't like and ask the agent to rework it. Accept the rest.
