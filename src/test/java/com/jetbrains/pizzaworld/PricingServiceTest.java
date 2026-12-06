@@ -34,4 +34,31 @@ class PricingServiceTest {
         List<Pizza> pizzas = List.of(pizza(10.10), pizza(10.10), pizza(10.10));
         assertEquals(30.30, pricingService.total(pizzas));
     }
+
+    @Test
+    void shouldComputeAmountsInIntegerCents() {
+        List<Pizza> pizzas = List.of(pizza(10.99), pizza(8.99));
+        assertEquals(1998L, pricingService.subtotalCents(pizzas));
+        assertEquals(350L, pricingService.deliveryFeeCents(1998L));
+        assertEquals(2348L, pricingService.totalCents(pizzas));
+    }
+
+    @Test
+    void shouldApplyFreeDeliveryThresholdExactlyAtTwentyFiveDollars() {
+        assertEquals(350L, pricingService.deliveryFeeCents(2499L));
+        assertEquals(0L, pricingService.deliveryFeeCents(2500L));
+        assertEquals(25.00, pricingService.total(List.of(pizza(12.50), pizza(12.50))));
+    }
+
+    @Test
+    void shouldRoundSubCentPricesOnceOnTheSum() {
+        List<Pizza> pizzas = List.of(pizza(12.497), pizza(12.497));
+        assertEquals(2499L, pricingService.subtotalCents(pizzas));
+        assertEquals(28.49, pricingService.total(pizzas));
+    }
+
+    @Test
+    void shouldPriceEmptyOrderAsDeliveryOnly() {
+        assertEquals(3.50, pricingService.total(List.of()));
+    }
 }
