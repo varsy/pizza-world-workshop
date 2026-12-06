@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Pizza } from '../types';
 import { fetchPizzas } from '../api';
+import { formatPizzaCount } from '../pizzaCount';
 
 interface Props {
   onAddToCart: (pizza: Pizza) => void;
@@ -39,6 +40,7 @@ export function PizzaMenu({ onAddToCart }: Props) {
 
   return (
     <>
+      <p className="gallery-count">{formatPizzaCount(pizzas.length)}</p>
       {pizzas.map((pizza, i) => (
         <div
           key={pizza.id}

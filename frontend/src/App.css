@@ -137,6 +137,15 @@ body {
   padding: 0 40px 40px;
 }
 
+.gallery-count {
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin-bottom: 20px;
+}
+
 .gallery-item {
   display: grid;
   grid-template-columns: 1fr 1fr;
