@@ -18,8 +18,11 @@ public class PizzaController {
     }
 
     @GetMapping
-    public List<Pizza> getAllPizzas() {
-        return pizzaRepository.findAll();
+    public List<Pizza> getAllPizzas(@RequestParam(required = false) String search) {
+        if (search == null || search.isBlank()) {
+            return pizzaRepository.findAll();
+        }
+        return pizzaRepository.findByNameContainingIgnoreCase(search.trim());
     }
 
     @GetMapping("/{id}")

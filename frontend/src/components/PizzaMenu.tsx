@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Pizza } from '../types';
 import { fetchPizzas } from '../api';
+import { filterPizzas } from '../filterPizzas';
 
 interface Props {
   onAddToCart: (pizza: Pizza) => void;
@@ -27,6 +28,7 @@ function getImageForPizza(name: string): string {
 export function PizzaMenu({ onAddToCart }: Props) {
   const [pizzas, setPizzas] = useState<Pizza[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     fetchPizzas().then(data => {
@@ -37,9 +39,24 @@ export function PizzaMenu({ onAddToCart }: Props) {
 
   if (loading) return <div className="loading">Loading...</div>;
 
+  const visible = filterPizzas(pizzas, search);
+
   return (
     <>
-      {pizzas.map((pizza, i) => (
+      <div className="menu-search">
+        <input
+          type="search"
+          className="menu-search-input"
+          placeholder="Search pizzas by name"
+          aria-label="Search pizzas by name"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+      {visible.length === 0 && (
+        <p className="menu-search-empty">No pizzas match “{search.trim()}”.</p>
+      )}
+      {visible.map((pizza, i) => (
         <div
           key={pizza.id}
           className={`gallery-item ${i % 2 === 1 ? 'reverse' : ''}`}
