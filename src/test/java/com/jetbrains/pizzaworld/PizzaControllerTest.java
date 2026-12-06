@@ -31,6 +31,36 @@ class PizzaControllerTest {
     }
 
     @Test
+    void shouldReturnPizzasMatchingSearch() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "Marg"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Margherita"));
+    }
+
+    @Test
+    void shouldMatchSearchCaseInsensitively() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "pEpPeRoNi"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Pepperoni"));
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenSearchHasNoMatch() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "pineapple"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void shouldReturnAllPizzasWhenSearchIsBlank() throws Exception {
+        mockMvc.perform(get("/api/pizzas").param("search", "  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(pizzaRepository.count()));
+    }
+
+    @Test
     void shouldReturnPizzaById() throws Exception {
         Pizza pizza = pizzaRepository.findAll().getFirst();
         mockMvc.perform(get("/api/pizzas/" + pizza.getId()))
