@@ -632,3 +632,30 @@ body {
     width: 100vw;
   }
 }
+
+/* Menu search */
+.menu-search {
+  margin-bottom: 48px;
+}
+
+.menu-search-input {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 0;
+  border: none;
+  border-bottom: 1px solid #ccc;
+  background: transparent;
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  color: inherit;
+  outline: none;
+}
+
+.menu-search-input:focus {
+  border-bottom-color: #1a1a1a;
+}
+
+.menu-search-empty {
+  color: #888;
+  font-size: 0.95rem;
+}
